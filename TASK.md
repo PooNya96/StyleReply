@@ -10,7 +10,7 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 6. [x] Получить рабочий GitHub токен, запушить, дождаться зелёного билда, выдать ссылку на APK
 7. [x] Cloudflare Worker-прокси для Gemini: https://gemini-proxy.poonya969.workers.dev
 8. [x] Настройка «Custom Gemini Base URL» в SettingsDialog + передача в GeminiClient, v1.2
-9. [ ] Пересобрать APK v1.2 в CI и выдать ссылку
+9. [x] Пересобрать APK v1.2 в CI (run 52594427584 success) и выдать ссылку
 
 ## Done
 - Репозиторий: https://github.com/PooNya96/StyleReply
