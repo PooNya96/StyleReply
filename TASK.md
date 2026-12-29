@@ -14,10 +14,11 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 10. [x] v1.3: нормализация Custom Gemini Base URL (пробелы, авто-https://, валидация OkHttp), CI run 52597513796 success
 11. [x] v1.4: поддержка DeepSeek API (переключатель модели, поле ключа, Chat Completions без прокси), CI run 52598814537 success
 12. [x] v1.5: фикс модели DeepSeek (`deepseek-flash`, резерв `deepseek-v4-pro`), `thinking=disabled`, Logcat-диагностика, CI run 52603685994 success
+13. [x] v1.6: OpenRouter (бесплатные модели, по умолчанию для новых установок), CI run 52609284324 success
 
 ## Done
 - Репозиторий: https://github.com/PooNya96/StyleReply
-- Релиз v1.5 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.5/StyleReply-v1.5.apk
+- Релиз v1.6 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.6/StyleReply-v1.6.apk
 - Релиз v1.2: https://github.com/PooNya96/StyleReply/releases/download/v1.2/StyleReply-v1.2.apk
 - Релиз v1.1: https://github.com/PooNya96/StyleReply/releases/download/v1.1/StyleReply-v1.1.apk
 - v1.0: https://github.com/PooNya96/StyleReply/releases/download/v1.0/StyleReply-v1.0.apk
@@ -32,4 +33,4 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 - GitHub токен от пользователя пока placeholder `ghp_ваш_токен` — нужен реальный для пуша
 
 ## NOW
-v1.5 собран, CI зелёный, APK загружен в релиз v1.5. Ждём проверки DeepSeek с ключом пользователя и логов Logcat (тег `StyleReply`).
+v1.6 собран, CI зелёный, APK загружен в релиз v1.6. Ждём проверки OpenRouter с бесплатным ключом.

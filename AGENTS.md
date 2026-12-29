@@ -6,8 +6,8 @@ Package: `com.zyvo.stylereply`, repo: https://github.com/PooNya96/StyleReply
 
 ## Architecture
 - `app/src/main/java/com/zyvo/stylereply/MainActivity.kt` — навигация, тема, Snackbar.
-- `data/SettingsStore.kt` — DataStore `stylereply_settings`: `api_key`, `model`, `design`, `custom_base_url`, `provider` (`gemini`/`deepseek`), `deepseek_api_key`.
-- `data/GeminiClient.kt` — REST `generateContent` (Gemini) и `generateDeepSeek` (OpenAI-compatible Chat Completions); `DEFAULT_BASE_URL`, `DEEPSEEK_CHAT_URL`; общие `buildSystemPrompt`/`buildUserPrompt`/`parseResponse`/`parseApiError`; blocking OkHttp в `withContext(Dispatchers.IO)`.
+- `data/SettingsStore.kt` — DataStore `stylereply_settings`: `api_key`, `model`, `design`, `custom_base_url`, `provider` (`openrouter` по умолчанию / `deepseek` / `gemini`), `deepseek_api_key`, `openrouter_api_key`.
+- `data/GeminiClient.kt` — `generate` (Gemini), `generateDeepSeek`, `generateOpenRouter`; `DEFAULT_BASE_URL`, `DEEPSEEK_CHAT_URL`, `OPENROUTER_CHAT_URL`; общие `buildSystemPrompt`/`buildUserPrompt`/`extractChatContent`/`parseResponse`/`parseApiError`; blocking OkHttp в `withContext(Dispatchers.IO)`.
 - `data/MainViewModel.kt` — импорт, OCR, Room, генерация; выбирает провайдера по `settings.provider`, передаёт `customBaseUrl` для Gemini.
 - `data/TelegramParser.kt`, `data/OcrParser.kt`, `data/StyleAnalyzer.kt`, `data/db/Entities.kt`.
 - `ui/Screens.kt`, `ui/Theme.kt` — экраны и палитры; выбран дизайн `2 · Midnight Velvet`.
@@ -26,5 +26,7 @@ Package: `com.zyvo.stylereply`, repo: https://github.com/PooNya96/StyleReply
 - v1.4: DeepSeek как альтернативная модель (переключатель «Модель: Gemini / DeepSeek», поле «DeepSeek API Key», по умолчанию Gemini). DeepSeek: `POST https://api.deepseek.com/chat/completions` без прокси, `Authorization: Bearer <key>`, `response_format: {"type":"json_object"}`, парсер общий с Gemini; пустой ключ → «Введите DeepSeek API Key в настройках».
 - v1.5: по официальным документам (api-docs.deepseek.com, дек. 2026) `deepseek-chat` выведен; актуальные модели `deepseek-flash` (V4.1-Flash) и `deepseek-v4-pro`, `deepseek-chat` оставлен последним резервом. Добавлено `thinking: {"type":"disabled"}`, `max_tokens: 2000` и Logcat-логирование (тег `StyleReply`): URL (ключ маскируется), модель, HTTP-код, тело ответа при ошибке и stacktrace исключений.
 
+- v1.6: OpenRouter как провайдер по умолчанию для новых установок (поле «OpenRouter API Key», переключатель Gemini / DeepSeek / OpenRouter). `POST https://openrouter.ai/api/v1/chat/completions`, `Authorization: Bearer <key>`, `HTTP-Referer`/`X-Title`, модели `nvidia/nemotron-3-super-120b-a12b:free` → `openrouter/free`, без `response_format` (совместимость с бесплатными моделями), общий `extractChatContent`/`parseResponse`. Кнопка генерации проверяет ключ активного провайдера, диалог настроек прокручивается.
+
 ## Current state
-- Актуальный релиз: v1.5 https://github.com/PooNya96/StyleReply/releases/download/v1.5/StyleReply-v1.5.apk (CI run 52603685994 success).
+- Актуальный релиз: v1.6 https://github.com/PooNya96/StyleReply/releases/download/v1.6/StyleReply-v1.6.apk (CI run 52609284324 success).
