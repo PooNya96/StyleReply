@@ -7,7 +7,12 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 3. [x] Scaffold: Gradle Kotlin + Compose + GitHub Actions build.yml
 4. [x] Room (MessagePair, StyleProfile), парсер Telegram result.json (jackson streaming), ML Kit OCR, расчёт профиля стиля + обезличивание few-shot
 5. [x] Gemini REST клиент, ViewModel, Compose-экраны (Import, Generate, Style, Settings), 3 палитры
-6. [ ] Получить рабочий GitHub токен, запушить, дождаться зелёного билда, выдать ссылку на APK
+6. [x] Получить рабочий GitHub токен, запушить, дождаться зелёного билда, выдать ссылку на APK
+
+## Done
+- Репозиторий: https://github.com/PooNya96/StyleReply
+- Релиз v1.0 (дизайн 2 · Midnight Velvet): https://github.com/PooNya96/StyleReply/releases/download/v1.0/StyleReply-v1.0.apk
+- CI финального коммита: success
 
 ## Decisions
 - Package: `com.zyvo.stylereply`

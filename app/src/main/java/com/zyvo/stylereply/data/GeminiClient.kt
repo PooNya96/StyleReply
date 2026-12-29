@@ -1,6 +1,8 @@
 package com.zyvo.stylereply.data
 
 import com.zyvo.stylereply.data.db.StyleProfile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,7 +38,7 @@ object GeminiClient {
         mode: ReplyMode,
         context: String,
         profile: StyleProfile?
-    ): GenerationResult {
+    ): GenerationResult = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "Вставьте Gemini API key в настройках" }
         val systemPrompt = buildSystemPrompt(mode, profile)
         val userPrompt = "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
@@ -77,7 +79,7 @@ object GeminiClient {
                             throw IllegalStateException(lastError)
                         }
                     }
-                    return parseResponse(raw)
+                    return@withContext parseResponse(raw)
                 }
             } catch (e: IllegalStateException) {
                 throw e
