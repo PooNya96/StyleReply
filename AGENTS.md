@@ -21,6 +21,7 @@ Package: `com.zyvo.stylereply`, repo: https://github.com/PooNya96/StyleReply
 - Gemini: прямой API key (не Firebase); ключ и настройки локальны. В облако — только текущий контекст + обезличенные few-shot пары.
 - v1.1: `withContext(Dispatchers.IO)` в `GeminiClient.generate` (fix `NetworkOnMainThreadException`).
 - v1.2: поле «Custom Gemini Base URL»; пусто = Google, заполнено = `<root>/v1beta/models/<model>:generateContent?key=<key>`, например `https://gemini-proxy.poonya969.workers.dev`.
+- v1.3: `GeminiClient.sanitizeBaseUrl` (убирает пробелы/кавычки, добавляет `https://` без схемы, убирает конечный `/`) и `resolveBaseUrl` (валидация через OkHttp `toHttpUrlOrNull`, понятная ошибка). Нормализация применяется и при сохранении, и при чтении DataStore — старые значения без схемы чинятся автоматически. Причина бага v1.2: OkHttp «Invalid URL host» из-за `:` в `:generateContent` при строке без схемы.
 
 ## Current state
-- Актуальный релиз: v1.2 https://github.com/PooNya96/StyleReply/releases/download/v1.2/StyleReply-v1.2.apk (CI run 52594427584 success).
+- Актуальный релиз: v1.3 https://github.com/PooNya96/StyleReply/releases/download/v1.3/StyleReply-v1.3.apk (CI run 52597513796 success).

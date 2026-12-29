@@ -11,10 +11,12 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 7. [x] Cloudflare Worker-прокси для Gemini: https://gemini-proxy.poonya969.workers.dev
 8. [x] Настройка «Custom Gemini Base URL» в SettingsDialog + передача в GeminiClient, v1.2
 9. [x] Пересобрать APK v1.2 в CI (run 52594427584 success) и выдать ссылку
+10. [x] v1.3: нормализация Custom Gemini Base URL (пробелы, авто-https://, валидация OkHttp), CI run 52597513796 success
 
 ## Done
 - Репозиторий: https://github.com/PooNya96/StyleReply
-- Релиз v1.2 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.2/StyleReply-v1.2.apk
+- Релиз v1.3 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.3/StyleReply-v1.3.apk
+- Релиз v1.2: https://github.com/PooNya96/StyleReply/releases/download/v1.2/StyleReply-v1.2.apk
 - Релиз v1.1: https://github.com/PooNya96/StyleReply/releases/download/v1.1/StyleReply-v1.1.apk
 - v1.0: https://github.com/PooNya96/StyleReply/releases/download/v1.0/StyleReply-v1.0.apk
 - Fix v1.1: `GeminiClient.generate` обёрнут в `withContext(Dispatchers.IO)` (OkHttp blocking execute ушёл с главного потока), `_result`/`_error` обновляются в Main через `viewModelScope.launch`. CI success.
@@ -28,4 +30,4 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 - GitHub токен от пользователя пока placeholder `ghp_ваш_токен` — нужен реальный для пуша
 
 ## NOW
-Код v1.2 готов локально (~/StyleReply); пушим и проверяем CI, затем загружаем APK в релиз v1.2.
+v1.3 собран, CI зелёный, APK загружен в релиз v1.3. Ждём проверки пользователя с прокси `https://gemini-proxy.poonya969.workers.dev`.

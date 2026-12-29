@@ -511,55 +511,97 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     var key by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var model by remember(settings.model) { mutableStateOf(settings.model) }
     var baseUrl by remember(settings.customBaseUrl) { mutableStateOf(settings.customBaseUrl) }
+    var provider by remember(settings.provider) { mutableStateOf(settings.provider) }
+    var deepSeekKey by remember(settings.deepSeekApiKey) { mutableStateOf(settings.deepSeekApiKey) }
     var showKey by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Настройки Gemini", fontWeight = FontWeight.Bold) },
+        title = { Text("Настройки моделей", fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                Text("API key и настройки хранятся локально. По умолчанию запросы идут напрямую в Google; при заполнении Base URL — через указанный прокси.",
+                Text("Ключи и настройки хранятся локально на устройстве.",
                     color = c.text2, fontSize = 12.sp, lineHeight = 17.sp)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = key, onValueChange = { key = it },
-                    label = { Text("Gemini API key", fontSize = 12.sp) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        TextButton(onClick = { showKey = !showKey }) {
-                            Text(if (showKey) "Скрыть" else "Показать", fontSize = 11.sp)
+                Text("Модель", color = c.text1, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("gemini" to "Gemini", "deepseek" to "DeepSeek").forEach { (id, label) ->
+                        Box(
+                            Modifier.weight(1f).height(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (provider == id) c.accent else c.variantBg)
+                                .border(1.dp, c.border, RoundedCornerShape(12.dp))
+                                .clickable { provider = id },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(label, color = if (provider == id) c.onAccent else c.text1,
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = model, onValueChange = { model = it },
-                    label = { Text("Модель", fontSize = 12.sp) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = baseUrl, onValueChange = { baseUrl = it },
-                    label = { Text("Custom Gemini Base URL", fontSize = 12.sp) },
-                    placeholder = { Text(GeminiClient.DEFAULT_BASE_URL, fontSize = 11.sp) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                )
-                Spacer(Modifier.height(6.dp))
-                Text("Пусто = ${GeminiClient.DEFAULT_BASE_URL}. Без https:// добавим автоматически.\nПрокси: https://gemini-proxy.poonya969.workers.dev",
-                    color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
+                }
+                Spacer(Modifier.height(10.dp))
+
+                if (provider == "deepseek") {
+                    OutlinedTextField(
+                        value = deepSeekKey, onValueChange = { deepSeekKey = it },
+                        label = { Text("DeepSeek API Key", fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            TextButton(onClick = { showKey = !showKey }) {
+                                Text(if (showKey) "Скрыть" else "Показать", fontSize = 11.sp)
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("Напрямую на https://api.deepseek.com/chat/completions (без прокси), модель deepseek-chat / deepseek-v4-flash.",
+                        color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
+                } else {
+                    OutlinedTextField(
+                        value = key, onValueChange = { key = it },
+                        label = { Text("Gemini API key", fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            TextButton(onClick = { showKey = !showKey }) {
+                                Text(if (showKey) "Скрыть" else "Показать", fontSize = 11.sp)
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = model, onValueChange = { model = it },
+                        label = { Text("Модель", fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = baseUrl, onValueChange = { baseUrl = it },
+                        label = { Text("Custom Gemini Base URL", fontSize = 12.sp) },
+                        placeholder = { Text(GeminiClient.DEFAULT_BASE_URL, fontSize = 11.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("Пусто = ${GeminiClient.DEFAULT_BASE_URL}. Без https:// добавим автоматически.\nПрокси: https://gemini-proxy.poonya969.workers.dev",
+                        color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = {
+                vm.setProvider(provider)
                 vm.setApiKey(key)
                 vm.setModel(model.ifBlank { "gemini-2.5-flash" })
                 vm.setCustomBaseUrl(baseUrl)
+                vm.setDeepSeekApiKey(deepSeekKey)
                 onDismiss()
             }) { Text("Сохранить") }
         },

@@ -143,23 +143,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _error.value = "Вставьте последние сообщения от неё"
             return@launch
         }
-        val key = settings.value.apiKey
-        if (key.isBlank()) {
+        val s = settings.value
+        if (s.provider == "deepseek") {
+            if (s.deepSeekApiKey.isBlank()) {
+                _error.value = "Введите DeepSeek API Key в настройках"
+                return@launch
+            }
+        } else if (s.apiKey.isBlank()) {
             _error.value = "Сначала вставьте Gemini API key в настройках (⚙)"
             return@launch
         }
         _isGenerating.value = true
         _error.value = null
         try {
-            val s = settings.value
-            _result.value = GeminiClient.generate(
-                apiKey = key,
-                model = s.model,
-                mode = mode,
-                context = context,
-                profile = profile.value,
-                baseUrl = s.customBaseUrl
-            )
+            _result.value = if (s.provider == "deepseek") {
+                GeminiClient.generateDeepSeek(
+                    apiKey = s.deepSeekApiKey,
+                    mode = mode,
+                    context = context,
+                    profile = profile.value
+                )
+            } else {
+                GeminiClient.generate(
+                    apiKey = s.apiKey,
+                    model = s.model,
+                    mode = mode,
+                    context = context,
+                    profile = profile.value,
+                    baseUrl = s.customBaseUrl
+                )
+            }
         } catch (e: Exception) {
             _error.value = e.localizedMessage ?: "Ошибка генерации"
         } finally {
@@ -171,6 +184,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setModel(value: String) = viewModelScope.launch { settingsStore.setModel(value) }
     fun setDesign(value: String) = viewModelScope.launch { settingsStore.setDesign(value) }
     fun setCustomBaseUrl(value: String) = viewModelScope.launch { settingsStore.setCustomBaseUrl(value) }
+    fun setProvider(value: String) = viewModelScope.launch { settingsStore.setProvider(value) }
+    fun setDeepSeekApiKey(value: String) = viewModelScope.launch { settingsStore.setDeepSeekApiKey(value) }
 
     private fun <T> kotlinx.coroutines.flow.Flow<T>.stateInViewModel(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)

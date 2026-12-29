@@ -27,7 +27,9 @@ data class GenerationResult(
 
 object GeminiClient {
     const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
+    const val DEEPSEEK_CHAT_URL = "https://api.deepseek.com/chat/completions"
     private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite")
+    private val DEEPSEEK_MODELS = listOf("deepseek-chat", "deepseek-v4-flash")
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
@@ -61,7 +63,7 @@ object GeminiClient {
         require(apiKey.isNotBlank()) { "Вставьте Gemini API key в настройках" }
         val root = resolveBaseUrl(baseUrl)
         val systemPrompt = buildSystemPrompt(mode, profile)
-        val userPrompt = "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
+        val userPrompt = buildUserPrompt(context)
 
         val models = (listOf(model) + FALLBACK_MODELS).distinct()
         var lastError = "Не удалось получить ответ от Gemini"
@@ -109,6 +111,71 @@ object GeminiClient {
         }
         throw IllegalStateException(lastError)
     }
+
+    /** OpenAI-совместимый Chat Completions запрос в DeepSeek, напрямую без прокси. */
+    suspend fun generateDeepSeek(
+        apiKey: String,
+        mode: ReplyMode,
+        context: String,
+        profile: StyleProfile?
+    ): GenerationResult = withContext(Dispatchers.IO) {
+        require(apiKey.isNotBlank()) { "Введите DeepSeek API Key в настройках" }
+        val systemPrompt = buildSystemPrompt(mode, profile)
+        val userPrompt = buildUserPrompt(context)
+        var lastError = "Не удалось получить ответ от DeepSeek"
+
+        for (m in DEEPSEEK_MODELS) {
+            val body = JSONObject().apply {
+                put("model", m)
+                put("messages", JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", systemPrompt))
+                    .put(JSONObject().put("role", "user").put("content", userPrompt))
+                )
+                put("temperature", 0.9)
+                put("top_p", 0.95)
+                put("max_tokens", 1200)
+                put("response_format", JSONObject().put("type", "json_object"))
+            }.toString()
+
+            val request = Request.Builder()
+                .url(DEEPSEEK_CHAT_URL)
+                .header("Authorization", "Bearer $apiKey")
+                .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            try {
+                client.newCall(request).execute().use { resp ->
+                    val raw = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        lastError = parseApiError(raw, resp.code)
+                        val modelMissing = resp.code == 404 || resp.code == 400 &&
+                            raw.contains("model", true)
+                        if (!modelMissing) throw IllegalStateException(lastError)
+                    } else {
+                        val root = JSONObject(raw)
+                        val content = root.optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("message")
+                            ?.optString("content", "")
+                            .orEmpty()
+                        if (content.isBlank()) {
+                            lastError = "DeepSeek не вернул текст ответа"
+                        } else {
+                            return@withContext parseResponse(content)
+                        }
+                    }
+                }
+            } catch (e: IllegalStateException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = "Ошибка сети: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            }
+        }
+        throw IllegalStateException(lastError)
+    }
+
+    private fun buildUserPrompt(context: String): String =
+        "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
 
     fun buildSystemPrompt(mode: ReplyMode, profile: StyleProfile?): String {
         val sb = StringBuilder()
