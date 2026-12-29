@@ -9,8 +9,10 @@ import com.zyvo.stylereply.data.db.AppDatabase
 import com.zyvo.stylereply.data.db.MessagePair
 import com.zyvo.stylereply.data.db.StyleProfile
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -162,9 +164,5 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setDesign(value: String) = viewModelScope.launch { settingsStore.setDesign(value) }
 
     private fun <T> kotlinx.coroutines.flow.Flow<T>.stateInViewModel(initial: T): StateFlow<T> =
-        kotlinx.coroutines.flow.stateIn(
-            viewModelScope,
-            kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000),
-            initial
-        )
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
 }

@@ -71,8 +71,11 @@ object GeminiClient {
                     val raw = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {
                         lastError = parseApiError(raw, resp.code)
-                        if (resp.code == 404 || raw.contains("not found", true)) continue
-                        throw IllegalStateException(lastError)
+                        if (resp.code == 404 || raw.contains("not found", true)) {
+                            // try next model
+                        } else {
+                            throw IllegalStateException(lastError)
+                        }
                     }
                     return parseResponse(raw)
                 }

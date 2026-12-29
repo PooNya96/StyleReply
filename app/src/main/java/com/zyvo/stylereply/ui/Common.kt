@@ -87,8 +87,8 @@ fun PrimaryButton(
 @Composable
 fun SecondaryButton(
     text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
     val c = LocalDesign.current
     Box(

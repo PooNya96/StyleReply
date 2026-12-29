@@ -61,8 +61,9 @@ class MainActivity : ComponentActivity() {
                 factory = ViewModelProvider.AndroidViewModelFactory.getInstance(application)
             )
             val settings by vm.settings.collectAsStateWithLifecycle()
-            LaunchedEffect(settings.design) {
-                val c = colorsFor(settings.design, isSystemInDarkTheme())
+            val systemDark = isSystemInDarkTheme()
+            LaunchedEffect(settings.design, systemDark) {
+                val c = colorsFor(settings.design, systemDark)
                 window.statusBarColor = (c.bg.value.toInt())
                 window.navigationBarColor = (c.card.value.toInt())
                 androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
@@ -87,10 +88,10 @@ private fun AppRoot(vm: MainViewModel) {
     val err by vm.error.collectAsStateWithLifecycle()
 
     LaunchedEffect(msg) {
-        if (msg != null) { snackbar.showMessage(msg!!); vm.consumeMessage() }
+        if (msg != null) { snackbar.showSnackbar(msg!!); vm.consumeMessage() }
     }
     LaunchedEffect(err) {
-        if (err != null) { snackbar.showMessage(err!!); vm.consumeError() }
+        if (err != null) { snackbar.showSnackbar(err!!); vm.consumeError() }
     }
 
     Scaffold(
