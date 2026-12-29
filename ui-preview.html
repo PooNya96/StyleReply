@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StyleReply — 3 варианта дизайна</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:28px 20px 60px;background:#E9EAEE;font-family:'Plus Jakarta Sans',-apple-system,Roboto,sans-serif;color:#1A1A1A}
+.top{max-width:1300px;margin:0 auto 26px;text-align:center}
+.top h1{font-size:22px;font-weight:800;margin:0 0 6px}
+.top p{font-size:13px;color:#6B6B73;margin:0}
+.row{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.opt{width:390px}
+.opt-head{text-align:center;margin-bottom:12px}
+.opt-num{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:#1A1A1A;color:#fff;font-size:13px;font-weight:700;margin-right:8px}
+.opt-name{font-size:16px;font-weight:800}
+.opt-mood{font-size:12px;color:#6B6B73;margin-top:5px}
+.phone{width:390px;height:844px;border-radius:40px;background:#111;padding:10px;box-shadow:0 22px 50px rgba(0,0,0,.18)}
+.screen{width:100%;height:100%;border-radius:32px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.status{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:11px;font-weight:700;flex-shrink:0}
+.bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0}
+.bar-t{font-size:17px;font-weight:700}
+.tabs{display:flex;height:52px;flex-shrink:0;border-top:1px solid}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:600}
+.content{flex:1;overflow:hidden;padding:16px}
+.card{border-radius:16px;padding:15px;margin-bottom:12px}
+.overline{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:8px}
+.mode-row{display:flex;gap:10px;margin-bottom:12px}
+.mode{flex:1;height:76px;border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between}
+.mode-t{font-size:14px;font-weight:700}
+.mode-s{font-size:11px;opacity:.75}
+.input{height:104px;border-radius:16px;padding:14px;font-size:13px;line-height:1.45}
+.cta{height:54px;border-radius:27px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;margin-bottom:12px}
+.score-row{display:flex;align-items:center;justify-content:space-between}
+.score{font-size:30px;font-weight:800}
+.pill{display:inline-block;padding:4px 10px;border-radius:12px;font-size:10px;font-weight:700;margin:0 5px 5px 0}
+.flag{font-size:12px;margin:4px 0;display:flex;gap:7px;align-items:flex-start}
+.variant{padding:12px 13px;border-radius:13px;margin-bottom:8px;font-size:13px;line-height:1.4}
+.bnav{height:64px;display:flex;flex-shrink:0;border-top:1px solid}
+.bi{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600}
+.d1 .screen{background:#FFF7F3}
+.d1 .status,.d1 .bar{background:#FFF7F3;color:#2A2024}
+.d1 .card,.d1 .input{background:#FFFFFF;box-shadow:0 1px 3px rgba(180,80,110,.07)}
+.d1 .overline{color:#9A858C}
+.d1 .mode{border:1.5px solid #F3D8E0;background:#FFFFFF;color:#2A2024}
+.d1 .mode.sel{background:#D81B60;color:#fff;border-color:#D81B60}
+.d1 .cta{background:#D81B60;color:#fff}
+.d1 .bnav{background:#FFFFFF;border-color:#F0E4E8;color:#A9969D}
+.d1 .bi.act{color:#D81B60}
+.d1 .pill.g{background:#E5F6EC;color:#1B7A43}
+.d1 .pill.r{background:#FDEBEC;color:#D93F4B}
+.d1 .variant{background:#FDF3F6;color:#2A2024}
+.d1 .input{color:#4A3D42;border:1px solid #F0E4E8}
+.d2 .screen{background:#121217}
+.d2 .status,.d2 .bar{background:#121217;color:#F2EFF4}
+.d2 .card,.d2 .input{background:#1E1C24;border:1px solid #302C38}
+.d2 .overline{color:#9E95AB}
+.d2 .mode{border:1.5px solid #3A3444;background:#1E1C24;color:#F2EFF4}
+.d2 .mode.sel{background:#F472B6;color:#18121A;border-color:#F472B6}
+.d2 .cta{background:linear-gradient(90deg,#F472B6,#FB7185);color:#18121A}
+.d2 .bnav{background:#19171F;border-color:#302C38;color:#8B8296}
+.d2 .bi.act{color:#F472B6}
+.d2 .pill.g{background:#173B2C;color:#5EE0A0}
+.d2 .pill.r{background:#3D2028;color:#FF8A95}
+.d2 .variant{background:#26222E;color:#F2EFF4}
+.d2 .input{color:#E6E1EC}
+.d2 .score{color:#F472B6}
+.d3 .screen{background:#F4F5F7}
+.d3 .status,.d3 .bar{background:#FFFFFF;color:#1A1A1A}
+.d3 .card,.d3 .input{background:#FFFFFF}
+.d3 .overline{color:#8A8A8E}
+.d3 .mode{border:1.5px solid #E5E6EA;background:#FFFFFF;color:#1A1A1A}
+.d3 .mode.sel{background:#FF5A5F;color:#fff;border-color:#FF5A5F}
+.d3 .cta{background:#FF5A5F;color:#fff}
+.d3 .bnav{background:#FFFFFF;border-color:#E9EAEE;color:#9A9AA0}
+.d3 .bi.act{color:#FF5A5F}
+.d3 .pill.g{background:#E6F6EC;color:#1B7A43}
+.d3 .pill.r{background:#FDECEC;color:#E0453A}
+.d3 .variant{background:#F7F7F9;color:#1A1A1A}
+.d3 .input{color:#333;border:1px solid #E5E6EA}
+.hint{max-width:1300px;margin:30px auto 0;text-align:center;font-size:13px;color:#555}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>StyleReply — выберите направление дизайна</h1>
+  <p>Один экран генерации с результатом · нажмите номером в чате: 1, 2 или 3 (можно смешать)</p>
+</div>
+<div class="row">
+
+<!-- ① Rose & Cream -->
+<div class="opt d1">
+  <div class="opt-head"><div><span class="opt-num">1</span><span class="opt-name">Rose &amp; Cream</span></div><div class="opt-mood">тёплый, камерный, мягкий</div></div>
+  <div class="phone"><div class="screen">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="bar"><span class="bar-t">StyleReply</span><span>⚙</span></div>
+    <div class="content">
+      <div class="overline">ПОСЛЕДНЕЕ СООБЩЕНИЕ ОТ НЕЁ</div>
+      <div class="input">«Так и не написал, куда мы идём вечером? У меня уже настроение есть 😉»</div>
+      <div class="mode-row">
+        <div class="mode sel"><span class="mode-t">⚡ Быстрый секс</span><span class="mode-s">игриво, прямо</span></div>
+        <div class="mode"><span class="mode-t">🥂 Свидание</span><span class="mode-s">тепло, романтично</span></div>
+      </div>
+      <div class="cta">Сгенерировать ответы</div>
+      <div class="card">
+        <div class="score-row"><div><div class="overline" style="margin:0">АТМОСФЕРА</div><div style="font-size:11px;color:#9A858C">она флиртует, ждёт инициативы</div></div><div class="score">8<span style="font-size:14px;color:#9A858C">/10</span></div></div>
+        <div style="margin-top:10px"><span class="pill g">✓ зелёный: игривый тон</span><span class="pill g">✓ зелёный: сама задала тему</span><span class="pill r">! красный: лёгкий упрёк</span></div>
+      </div>
+      <div class="overline">ВАРИАНТЫ ОТВЕТА</div>
+      <div class="variant">«Молчал, потому что придумывал, как тебя удивить. Уже выбрал место — но сначала скажи, что за настроение 😏»</div>
+      <div class="variant">«Настроение разделяю полностью. Сначала ужин при свечах, а потом решим, куда доведём вечер ✨»</div>
+    </div>
+    <div class="bnav"><div class="bi"><span>⇪</span>Импорт</div><div class="bi act"><span>✦</span>Генерация</div><div class="bi"><span>◉</span>Стиль</div></div>
+  </div></div>
+</div>
+
+<!-- ② Midnight Velvet -->
+<div class="opt d2">
+  <div class="opt-head"><div><span class="opt-num">2</span><span class="opt-name">Midnight Velvet</span></div><div class="opt-mood">тёмный, бархатный, вечерний</div></div>
+  <div class="phone"><div class="screen">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="bar"><span class="bar-t">StyleReply</span><span>⚙</span></div>
+    <div class="content">
+      <div class="overline">ПОСЛЕДНЕЕ СООБЩЕНИЕ ОТ НЕЁ</div>
+      <div class="input">«Так и не написал, куда мы идём вечером? У меня уже настроение есть 😉»</div>
+      <div class="mode-row">
+        <div class="mode sel"><span class="mode-t">⚡ Быстрый секс</span><span class="mode-s">игриво, прямо</span></div>
+        <div class="mode"><span class="mode-t">🥂 Свидание</span><span class="mode-s">тепло, романтично</span></div>
+      </div>
+      <div class="cta">Сгенерировать ответы</div>
+      <div class="card">
+        <div class="score-row"><div><div class="overline" style="margin:0">АТМОСФЕРА</div><div style="font-size:11px;color:#9E95AB">она флиртует, ждёт инициативы</div></div><div class="score">8<span style="font-size:14px;color:#9E95AB">/10</span></div></div>
+        <div style="margin-top:10px"><span class="pill g">✓ игривый тон</span><span class="pill r">! лёгкий упрёк</span></div>
+      </div>
+      <div class="overline">ВАРИАНТЫ ОТВЕТА</div>
+      <div class="variant">«Молчал, потому что придумывал, как тебя удивить. Уже выбрал место — но сначала скажи, что за настроение 😏»</div>
+      <div class="variant">«Настроение разделяю полностью. Сначала ужин при свечах, а потом решим, куда доведём вечер ✨»</div>
+    </div>
+    <div class="bnav"><div class="bi"><span>⇪</span>Импорт</div><div class="bi act"><span>✦</span>Генерация</div><div class="bi"><span>◉</span>Стиль</div></div>
+  </div></div>
+</div>
+
+<!-- ③ Coral Spark -->
+<div class="opt d3">
+  <div class="opt-head"><div><span class="opt-num">3</span><span class="opt-name">Coral Spark</span></div><div class="opt-mood">свежий, смелый, контрастный</div></div>
+  <div class="phone"><div class="screen">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="bar"><span class="bar-t">StyleReply</span><span>⚙</span></div>
+    <div class="content">
+      <div class="overline">ПОСЛЕДНЕЕ СООБЩЕНИЕ ОТ НЕЁ</div>
+      <div class="input">«Так и не написал, куда мы идём вечером? У меня уже настроение есть 😉»</div>
+      <div class="mode-row">
+        <div class="mode sel"><span class="mode-t">⚡ Быстрый секс</span><span class="mode-s">игриво, прямо</span></div>
+        <div class="mode"><span class="mode-t">🥂 Свидание</span><span class="mode-s">тепло, романтично</span></div>
+      </div>
+      <div class="cta">Сгенерировать ответы</div>
+      <div class="card">
+        <div class="score-row"><div><div class="overline" style="margin:0">АТМОСФЕРА</div><div style="font-size:11px;color:#8A8A8E">она флиртует, ждёт инициативы</div></div><div class="score">8<span style="font-size:14px;color:#8A8A8E">/10</span></div></div>
+        <div style="margin-top:10px"><span class="pill g">✓ игривый тон</span><span class="pill g">✓ сама задала тему</span><span class="pill r">! лёгкий упрёк</span></div>
+      </div>
+      <div class="overline">ВАРИАНТЫ ОТВЕТА</div>
+      <div class="variant">«Молчал, потому что придумывал, как тебя удивить. Уже выбрал место — но сначала скажи, что за настроение 😏»</div>
+      <div class="variant">«Настроение разделяю полностью. Сначала ужин при свечах, а потом решим, куда доведём вечер ✨»</div>
+    </div>
+    <div class="bnav"><div class="bi"><span>⇪</span>Импорт</div><div class="bi act"><span>✦</span>Генерация</div><div class="bi"><span>◉</span>Стиль</div></div>
+  </div></div>
+</div>
+
+</div>
+<div class="hint">Все данные хранятся только на телефоне · в облако уходит только текущий контекст + обезличенные примеры</div>
+</body>
+</html>

@@ -1,0 +1,163 @@
+package com.zyvo.stylereply.data
+
+import com.zyvo.stylereply.data.db.StyleProfile
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+enum class ReplyMode(val title: String, val subtitle: String) {
+    QUICK("Быстрый секс", "игриво, прямо"),
+    DATE("Свидание", "тепло, романтично")
+}
+
+data class GenerationResult(
+    val moodScore: Int,
+    val moodNote: String,
+    val greenFlags: List<String>,
+    val redFlags: List<String>,
+    val variants: List<String>
+)
+
+object GeminiClient {
+    private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
+    private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite")
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .build()
+
+    suspend fun generate(
+        apiKey: String,
+        model: String,
+        mode: ReplyMode,
+        context: String,
+        profile: StyleProfile?
+    ): GenerationResult {
+        require(apiKey.isNotBlank()) { "Вставьте Gemini API key в настройках" }
+        val systemPrompt = buildSystemPrompt(mode, profile)
+        val userPrompt = "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
+
+        val models = (listOf(model) + FALLBACK_MODELS).distinct()
+        var lastError = "Не удалось получить ответ от Gemini"
+        for (m in models) {
+            val body = JSONObject().apply {
+                put("systemInstruction", JSONObject().put(
+                    "parts", JSONArray().put(JSONObject().put("text", systemPrompt))
+                ))
+                put("contents", JSONArray().put(JSONObject()
+                    .put("role", "user")
+                    .put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))
+                ))
+                put("generationConfig", JSONObject()
+                    .put("temperature", 0.9)
+                    .put("topP", 0.95)
+                    .put("maxOutputTokens", 1200)
+                    .put("responseMimeType", "application/json")
+                )
+            }.toString()
+
+            val url = "$BASE$m:generateContent?key=$apiKey"
+            val request = Request.Builder()
+                .url(url)
+                .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            try {
+                client.newCall(request).execute().use { resp ->
+                    val raw = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        lastError = parseApiError(raw, resp.code)
+                        if (resp.code == 404 || raw.contains("not found", true)) continue
+                        throw IllegalStateException(lastError)
+                    }
+                    return parseResponse(raw)
+                }
+            } catch (e: IllegalStateException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = "Ошибка сети: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            }
+        }
+        throw IllegalStateException(lastError)
+    }
+
+    fun buildSystemPrompt(mode: ReplyMode, profile: StyleProfile?): String {
+        val sb = StringBuilder()
+        sb.append("Ты — личный помощник по переписке. Помоги пользователю ответить на последнее сообщение от девушки в ЕГО собственном стиле.\n\n")
+        sb.append("РЕЖИМ: ").append(mode.title).append(". ")
+        if (mode == ReplyMode.QUICK) {
+            sb.append("Игриво, чувственно, прямо, с лёгким флиртом и уверенностью; без грубости и явных порнографических деталей.\n\n")
+        } else {
+            sb.append("Тепло, романтично, чуть игриво, с конкретным предложением плана свидания и лёгким юмором.\n\n")
+        }
+
+        if (profile != null && profile.pairCount > 0) {
+            sb.append("ПРОФИЛЬ СТИЛЯ ПОЛЬЗОВАТЕЛЯ (посчитан локально, обезличен):\n")
+            sb.append("- средняя длина его ответа: ${profile.avgMyLength.toInt()} символов (придерживайся этого ритма, без длинных простыней)\n")
+            val emojis = StyleAnalyzer.parseEmojis(profile)
+            if (emojis.isNotEmpty()) sb.append("- характерные эмодзи: ${emojis.joinToString(" ")}\n")
+            sb.append("- доля вопросов в его ответах: ${(profile.myQuestionRatio * 100).toInt()}%\n")
+            sb.append("- средняя длина её сообщений: ${profile.avgHerLength.toInt()} символов\n\n")
+
+            val few = StyleAnalyzer.parseBestPairs(profile)
+            if (few.isNotEmpty()) {
+                sb.append("ОБЕЗЛИЧЕННЫЕ ПРИМЕРЫ ЕГО СТИЛЯ («она» -> «я»):\n")
+                few.take(8).forEachIndexed { idx, p ->
+                    sb.append("${idx + 1}. Она: ${p.her}\n   Я: ${p.my}\n")
+                }
+                sb.append("\n")
+            }
+        } else {
+            sb.append("Профиль стиля ещё не собран — пиши естественно, живо, от первого лица, коротко.\n\n")
+        }
+
+        sb.append("ПРАВИЛА:\n")
+        sb.append("1. Сгенерируй ровно 3 разных варианта ответа (допустимо 2), каждый — живая фраза от первого лица, в интонации и ритме примеров.\n")
+        sb.append("2. Не упоминай профиль стиля, примеры или сам анализ внутри вариантов ответа.\n")
+        sb.append("3. Оцени атмосферу последнего сообщения от неё по шкале 1..10 (1 = холод/конфликт, 10 = явный флирт/тепло) и дай короткую подпись.\n")
+        sb.append("4. Укажи 1–3 зелёных флага (признаки интереса, открытости, игривости) и 0–2 красных флага (упрёк, пассивность, охлаждение, давление) — только на основе текущего контекста.\n")
+        sb.append("5. Ответь СТРОГО валидным JSON без markdown-обёрток и пояснений:\n")
+        sb.append("{\"mood_score\":8,\"mood_note\":\"коротко\",\"green_flags\":[\"...\"],\"red_flags\":[\"...\"],\"variants\":[\"...\",\"...\",\"...\"]}")
+        return sb.toString()
+    }
+
+    private fun parseResponse(raw: String): GenerationResult {
+        var text = raw.trim()
+        if (text.startsWith("```")) {
+            text = text.substringAfter("```").substringBeforeLast("```").trim()
+        }
+        val start = text.indexOf('{')
+        val end = text.lastIndexOf('}')
+        val jsonText = if (start >= 0 && end > start) text.substring(start, end + 1) else text
+        val o = JSONObject(jsonText)
+
+        val variants = run {
+            val arr = o.optJSONArray("variants") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { arr.optString(it, "").takeIf { s -> s.isNotBlank() } }
+        }
+        if (variants.isEmpty()) throw IllegalStateException("Gemini не вернул варианты ответа")
+
+        val flags = fun(key: String): List<String> {
+            val arr = o.optJSONArray(key) ?: return emptyList()
+            return (0 until arr.length()).mapNotNull { arr.optString(it, "").takeIf { s -> s.isNotBlank() } }
+        }
+        return GenerationResult(
+            moodScore = (o.optInt("mood_score", 5)).coerceIn(1, 10),
+            moodNote = o.optString("mood_note", "").trim(),
+            greenFlags = flags("green_flags"),
+            redFlags = flags("red_flags"),
+            variants = variants.take(3)
+        )
+    }
+
+    private fun parseApiError(raw: String, code: Int): String {
+        val msg = runCatching {
+            JSONObject(raw).optJSONObject("error")?.optString("message").orEmpty()
+        }.getOrDefault("")
+        return "Gemini ($code): ${msg.ifBlank { raw.take(160) }}"
+    }
+}
