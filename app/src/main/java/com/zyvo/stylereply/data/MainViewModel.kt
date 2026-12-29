@@ -144,27 +144,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return@launch
         }
         val s = settings.value
-        if (s.provider == "deepseek") {
-            if (s.deepSeekApiKey.isBlank()) {
+        when (s.provider) {
+            "deepseek" -> if (s.deepSeekApiKey.isBlank()) {
                 _error.value = "Введите DeepSeek API Key в настройках"
                 return@launch
             }
-        } else if (s.apiKey.isBlank()) {
-            _error.value = "Сначала вставьте Gemini API key в настройках (⚙)"
-            return@launch
+            "openrouter" -> if (s.openRouterApiKey.isBlank()) {
+                _error.value = "Введите OpenRouter API Key в настройках"
+                return@launch
+            }
+            else -> if (s.apiKey.isBlank()) {
+                _error.value = "Сначала вставьте Gemini API key в настройках (⚙)"
+                return@launch
+            }
         }
         _isGenerating.value = true
         _error.value = null
         try {
-            _result.value = if (s.provider == "deepseek") {
-                GeminiClient.generateDeepSeek(
+            _result.value = when (s.provider) {
+                "deepseek" -> GeminiClient.generateDeepSeek(
                     apiKey = s.deepSeekApiKey,
                     mode = mode,
                     context = context,
                     profile = profile.value
                 )
-            } else {
-                GeminiClient.generate(
+                "openrouter" -> GeminiClient.generateOpenRouter(
+                    apiKey = s.openRouterApiKey,
+                    mode = mode,
+                    context = context,
+                    profile = profile.value
+                )
+                else -> GeminiClient.generate(
                     apiKey = s.apiKey,
                     model = s.model,
                     mode = mode,
@@ -186,6 +196,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setCustomBaseUrl(value: String) = viewModelScope.launch { settingsStore.setCustomBaseUrl(value) }
     fun setProvider(value: String) = viewModelScope.launch { settingsStore.setProvider(value) }
     fun setDeepSeekApiKey(value: String) = viewModelScope.launch { settingsStore.setDeepSeekApiKey(value) }
+    fun setOpenRouterApiKey(value: String) = viewModelScope.launch { settingsStore.setOpenRouterApiKey(value) }
 
     private fun <T> kotlinx.coroutines.flow.Flow<T>.stateInViewModel(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)

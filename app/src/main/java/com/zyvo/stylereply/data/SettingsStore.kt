@@ -14,8 +14,9 @@ data class AppSettings(
     val model: String = "gemini-2.5-flash",
     val design: String = "2",
     val customBaseUrl: String = "",
-    val provider: String = "gemini",
-    val deepSeekApiKey: String = ""
+    val provider: String = "openrouter",
+    val deepSeekApiKey: String = "",
+    val openRouterApiKey: String = ""
 )
 
 class SettingsStore(private val context: Context) {
@@ -26,6 +27,7 @@ class SettingsStore(private val context: Context) {
         val CUSTOM_BASE_URL = stringPreferencesKey("custom_base_url")
         val PROVIDER = stringPreferencesKey("provider")
         val DEEPSEEK_API_KEY = stringPreferencesKey("deepseek_api_key")
+        val OPENROUTER_API_KEY = stringPreferencesKey("openrouter_api_key")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -34,8 +36,9 @@ class SettingsStore(private val context: Context) {
             model = prefs[Keys.MODEL] ?: "gemini-2.5-flash",
             design = prefs[Keys.DESIGN] ?: "2",
             customBaseUrl = GeminiClient.sanitizeBaseUrl(prefs[Keys.CUSTOM_BASE_URL] ?: ""),
-            provider = prefs[Keys.PROVIDER] ?: "gemini",
-            deepSeekApiKey = prefs[Keys.DEEPSEEK_API_KEY] ?: ""
+            provider = prefs[Keys.PROVIDER] ?: "openrouter",
+            deepSeekApiKey = prefs[Keys.DEEPSEEK_API_KEY] ?: "",
+            openRouterApiKey = prefs[Keys.OPENROUTER_API_KEY] ?: ""
         )
     }
 
@@ -46,9 +49,15 @@ class SettingsStore(private val context: Context) {
         it[Keys.CUSTOM_BASE_URL] = GeminiClient.sanitizeBaseUrl(value)
     }
     suspend fun setProvider(value: String) = context.dataStore.edit {
-        it[Keys.PROVIDER] = if (value == "deepseek") "deepseek" else "gemini"
+        it[Keys.PROVIDER] = when (value) {
+            "deepseek", "openrouter", "gemini" -> value
+            else -> "openrouter"
+        }
     }
     suspend fun setDeepSeekApiKey(value: String) = context.dataStore.edit {
         it[Keys.DEEPSEEK_API_KEY] = value.trim()
+    }
+    suspend fun setOpenRouterApiKey(value: String) = context.dataStore.edit {
+        it[Keys.OPENROUTER_API_KEY] = value.trim()
     }
 }

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -152,15 +154,25 @@ fun GenerateScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
         }
 
         item {
+            val activeKey = when (settings.provider) {
+                "deepseek" -> settings.deepSeekApiKey
+                "openrouter" -> settings.openRouterApiKey
+                else -> settings.apiKey
+            }
+            val keyHint = when (settings.provider) {
+                "deepseek" -> "Вставьте DeepSeek API Key в ⚙"
+                "openrouter" -> "Вставьте OpenRouter API Key в ⚙"
+                else -> "Вставьте Gemini API key в ⚙"
+            }
             PrimaryButton(
                 text = "Сгенерировать ответы",
                 loading = generating,
-                enabled = context.isNotBlank() && settings.apiKey.isNotBlank(),
+                enabled = context.isNotBlank() && activeKey.isNotBlank(),
                 onClick = { vm.generate(context, mode) }
             )
-            if (settings.apiKey.isBlank()) {
+            if (activeKey.isBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Вставьте Gemini API key в ⚙", color = c.text2, fontSize = 11.sp,
+                Text(keyHint, color = c.text2, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
@@ -473,7 +485,7 @@ fun StyleScreen(vm: MainViewModel, onOpenSettings: () -> Unit) {
             CardBox {
                 Overline("Приватность")
                 Spacer(Modifier.height(8.dp))
-                Text("Всё хранится только на телефоне. В Gemini отправляются только текущий контекст и обезличенные few-shot пары — без имён, дат, номеров и ссылок.",
+                Text("Всё хранится только на телефоне. В выбранную модель отправляются только текущий контекст и обезличенные few-shot пары — без имён, дат, номеров и ссылок.",
                     color = c.text2, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
@@ -513,20 +525,25 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     var baseUrl by remember(settings.customBaseUrl) { mutableStateOf(settings.customBaseUrl) }
     var provider by remember(settings.provider) { mutableStateOf(settings.provider) }
     var deepSeekKey by remember(settings.deepSeekApiKey) { mutableStateOf(settings.deepSeekApiKey) }
+    var openRouterKey by remember(settings.openRouterApiKey) { mutableStateOf(settings.openRouterApiKey) }
     var showKey by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Настройки моделей", fontWeight = FontWeight.Bold) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Ключи и настройки хранятся локально на устройстве.",
                     color = c.text2, fontSize = 12.sp, lineHeight = 17.sp)
                 Spacer(Modifier.height(10.dp))
                 Text("Модель", color = c.text1, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("gemini" to "Gemini", "deepseek" to "DeepSeek").forEach { (id, label) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "gemini" to "Gemini",
+                        "deepseek" to "DeepSeek",
+                        "openrouter" to "OpenRouter"
+                    ).forEach { (id, label) ->
                         Box(
                             Modifier.weight(1f).height(42.dp)
                                 .clip(RoundedCornerShape(12.dp))
@@ -536,13 +553,30 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                             contentAlignment = Alignment.Center
                         ) {
                             Text(label, color = if (provider == id) c.onAccent else c.text1,
-                                fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
 
-                if (provider == "deepseek") {
+                if (provider == "openrouter") {
+                    OutlinedTextField(
+                        value = openRouterKey, onValueChange = { openRouterKey = it },
+                        label = { Text("OpenRouter API Key", fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            TextButton(onClick = { showKey = !showKey }) {
+                                Text(if (showKey) "Скрыть" else "Показать", fontSize = 11.sp)
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("Бесплатные модели через https://openrouter.ai/api/v1/chat/completions (без прокси): nvidia/nemotron-3-super-120b-a12b:free, резерв openrouter/free. Ключ: openrouter.ai/keys",
+                        color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
+                } else if (provider == "deepseek") {
                     OutlinedTextField(
                         value = deepSeekKey, onValueChange = { deepSeekKey = it },
                         label = { Text("DeepSeek API Key", fontSize = 12.sp) },
@@ -602,6 +636,7 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                 vm.setModel(model.ifBlank { "gemini-2.5-flash" })
                 vm.setCustomBaseUrl(baseUrl)
                 vm.setDeepSeekApiKey(deepSeekKey)
+                vm.setOpenRouterApiKey(openRouterKey)
                 onDismiss()
             }) { Text("Сохранить") }
         },

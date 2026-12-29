@@ -30,10 +30,16 @@ object GeminiClient {
     private const val TAG = "StyleReply"
     const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
     const val DEEPSEEK_CHAT_URL = "https://api.deepseek.com/chat/completions"
+    const val OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
     private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite")
     // Актуальные модели DeepSeek (2026): deepseek-flash (V4.1-Flash) и deepseek-v4-pro;
     // deepseek-chat оставлен последним резервом на случай старого аккаунта.
     private val DEEPSEEK_MODELS = listOf("deepseek-flash", "deepseek-v4-pro", "deepseek-chat")
+    // openrouter/free — авто-выбор доступной бесплатной модели, если основная недоступна.
+    private val OPENROUTER_MODELS = listOf(
+        "nvidia/nemotron-3-super-120b-a12b:free",
+        "openrouter/free"
+    )
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
@@ -174,12 +180,7 @@ object GeminiClient {
                             (resp.code == 400 && raw.contains("model", true))
                         if (!modelMissing) throw IllegalStateException(lastError)
                     } else {
-                        val root = JSONObject(raw)
-                        val content = root.optJSONArray("choices")
-                            ?.optJSONObject(0)
-                            ?.optJSONObject("message")
-                            ?.optString("content", "")
-                            .orEmpty()
+                        val content = extractChatContent(raw)
                         if (content.isBlank()) {
                             lastError = "DeepSeek не вернул текст ответа (choices[0].message.content пустое)"
                         } else {
@@ -197,6 +198,76 @@ object GeminiClient {
         }
         throw IllegalStateException(lastError)
     }
+
+    /** OpenAI-совместимый Chat Completions запрос в OpenRouter (бесплатные модели, без прокси). */
+    suspend fun generateOpenRouter(
+        apiKey: String,
+        mode: ReplyMode,
+        context: String,
+        profile: StyleProfile?
+    ): GenerationResult = withContext(Dispatchers.IO) {
+        require(apiKey.isNotBlank()) { "Введите OpenRouter API Key в настройках" }
+        val systemPrompt = buildSystemPrompt(mode, profile)
+        val userPrompt = buildUserPrompt(context)
+        var lastError = "Не удалось получить ответ от OpenRouter"
+
+        for (m in OPENROUTER_MODELS) {
+            // response_format намеренно не задаём: часть бесплатных моделей его не поддерживает,
+            // а промпт содержит слово "json" и образец — parseResponse вытащит JSON и из обычного текста.
+            val body = JSONObject().apply {
+                put("model", m)
+                put("messages", JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", systemPrompt))
+                    .put(JSONObject().put("role", "user").put("content", userPrompt))
+                )
+                put("temperature", 0.9)
+                put("max_tokens", 2000)
+            }.toString()
+
+            Log.d(TAG, "OpenRouter [$m] POST $OPENROUTER_CHAT_URL Authorization=Bearer *** bodyBytes=${body.length}")
+            val request = Request.Builder()
+                .url(OPENROUTER_CHAT_URL)
+                .header("Authorization", "Bearer $apiKey")
+                .header("HTTP-Referer", "https://stylereply.app")
+                .header("X-Title", "StyleReply")
+                .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            try {
+                client.newCall(request).execute().use { resp ->
+                    val raw = resp.body?.string().orEmpty()
+                    logResponse("OpenRouter", m, resp.code, raw)
+                    if (!resp.isSuccessful) {
+                        lastError = parseApiError(raw, resp.code)
+                        val modelMissing = resp.code == 404 ||
+                            (resp.code == 400 && raw.contains("model", true))
+                        if (!modelMissing) throw IllegalStateException(lastError)
+                    } else {
+                        val content = extractChatContent(raw)
+                        if (content.isBlank()) {
+                            lastError = "OpenRouter не вернул текст ответа (choices[0].message.content пустое)"
+                        } else {
+                            return@withContext parseResponse(content)
+                        }
+                    }
+                }
+            } catch (e: IllegalStateException) {
+                logError("OpenRouter", m, e)
+                throw e
+            } catch (e: Exception) {
+                logError("OpenRouter", m, e)
+                lastError = "Ошибка сети: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            }
+        }
+        throw IllegalStateException(lastError)
+    }
+
+    private fun extractChatContent(raw: String): String =
+        JSONObject(raw).optJSONArray("choices")
+            ?.optJSONObject(0)
+            ?.optJSONObject("message")
+            ?.optString("content", "")
+            .orEmpty()
 
     private fun buildUserPrompt(context: String): String =
         "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
@@ -255,7 +326,7 @@ object GeminiClient {
             val arr = o.optJSONArray("variants") ?: JSONArray()
             (0 until arr.length()).mapNotNull { arr.optString(it, "").takeIf { s -> s.isNotBlank() } }
         }
-        if (variants.isEmpty()) throw IllegalStateException("Gemini не вернул варианты ответа")
+        if (variants.isEmpty()) throw IllegalStateException("Модель не вернула варианты ответа")
 
         val flags = fun(key: String): List<String> {
             val arr = o.optJSONArray(key) ?: return emptyList()
