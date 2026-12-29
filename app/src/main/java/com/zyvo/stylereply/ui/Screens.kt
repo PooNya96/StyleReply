@@ -557,7 +557,7 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                         }
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text("Напрямую на https://api.deepseek.com/chat/completions (без прокси), модель deepseek-chat / deepseek-v4-flash.",
+                    Text("Напрямую на https://api.deepseek.com/chat/completions (без прокси), модель deepseek-flash (резерв deepseek-v4-pro).",
                         color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
                 } else {
                     OutlinedTextField(

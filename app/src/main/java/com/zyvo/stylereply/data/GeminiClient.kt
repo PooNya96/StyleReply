@@ -1,5 +1,6 @@
 package com.zyvo.stylereply.data
 
+import android.util.Log
 import com.zyvo.stylereply.data.db.StyleProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,14 +27,29 @@ data class GenerationResult(
 )
 
 object GeminiClient {
+    private const val TAG = "StyleReply"
     const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
     const val DEEPSEEK_CHAT_URL = "https://api.deepseek.com/chat/completions"
     private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite")
-    private val DEEPSEEK_MODELS = listOf("deepseek-chat", "deepseek-v4-flash")
+    // Актуальные модели DeepSeek (2026): deepseek-flash (V4.1-Flash) и deepseek-v4-pro;
+    // deepseek-chat оставлен последним резервом на случай старого аккаунта.
+    private val DEEPSEEK_MODELS = listOf("deepseek-flash", "deepseek-v4-pro", "deepseek-chat")
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .build()
+
+    private fun safeUrl(url: String): String =
+        if ("key=" in url) url.substringBefore("key=") + "key=***" else url
+
+    private fun logResponse(provider: String, model: String, code: Int, raw: String) {
+        val preview = raw.take(2000)
+        Log.d(TAG, "$provider [$model] HTTP $code body=$preview")
+    }
+
+    private fun logError(provider: String, model: String, e: Exception) {
+        Log.e(TAG, "$provider [$model] request failed", e)
+    }
 
     /** Убирает пробелы/кавычки, добавляет https:// если схема не указана, убирает конечный /. */
     fun sanitizeBaseUrl(raw: String): String {
@@ -85,6 +101,7 @@ object GeminiClient {
             }.toString()
 
             val url = "$root/v1beta/models/$m:generateContent?key=$apiKey"
+            Log.d(TAG, "Gemini [$m] POST ${safeUrl(url)}")
             val request = Request.Builder()
                 .url(url)
                 .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
@@ -93,6 +110,7 @@ object GeminiClient {
             try {
                 client.newCall(request).execute().use { resp ->
                     val raw = resp.body?.string().orEmpty()
+                    logResponse("Gemini", m, resp.code, raw)
                     if (!resp.isSuccessful) {
                         lastError = parseApiError(raw, resp.code)
                         if (resp.code == 404 || raw.contains("not found", true)) {
@@ -106,6 +124,7 @@ object GeminiClient {
             } catch (e: IllegalStateException) {
                 throw e
             } catch (e: Exception) {
+                logError("Gemini", m, e)
                 lastError = "Ошибка сети: ${e.localizedMessage ?: e.javaClass.simpleName}"
             }
         }
@@ -133,10 +152,12 @@ object GeminiClient {
                 )
                 put("temperature", 0.9)
                 put("top_p", 0.95)
-                put("max_tokens", 1200)
+                put("max_tokens", 2000)
                 put("response_format", JSONObject().put("type", "json_object"))
+                put("thinking", JSONObject().put("type", "disabled"))
             }.toString()
 
+            Log.d(TAG, "DeepSeek [$m] POST $DEEPSEEK_CHAT_URL Authorization=Bearer *** bodyBytes=${body.length}")
             val request = Request.Builder()
                 .url(DEEPSEEK_CHAT_URL)
                 .header("Authorization", "Bearer $apiKey")
@@ -146,10 +167,11 @@ object GeminiClient {
             try {
                 client.newCall(request).execute().use { resp ->
                     val raw = resp.body?.string().orEmpty()
+                    logResponse("DeepSeek", m, resp.code, raw)
                     if (!resp.isSuccessful) {
                         lastError = parseApiError(raw, resp.code)
-                        val modelMissing = resp.code == 404 || resp.code == 400 &&
-                            raw.contains("model", true)
+                        val modelMissing = resp.code == 404 ||
+                            (resp.code == 400 && raw.contains("model", true))
                         if (!modelMissing) throw IllegalStateException(lastError)
                     } else {
                         val root = JSONObject(raw)
@@ -159,15 +181,17 @@ object GeminiClient {
                             ?.optString("content", "")
                             .orEmpty()
                         if (content.isBlank()) {
-                            lastError = "DeepSeek не вернул текст ответа"
+                            lastError = "DeepSeek не вернул текст ответа (choices[0].message.content пустое)"
                         } else {
                             return@withContext parseResponse(content)
                         }
                     }
                 }
             } catch (e: IllegalStateException) {
+                logError("DeepSeek", m, e)
                 throw e
             } catch (e: Exception) {
+                logError("DeepSeek", m, e)
                 lastError = "Ошибка сети: ${e.localizedMessage ?: e.javaClass.simpleName}"
             }
         }
