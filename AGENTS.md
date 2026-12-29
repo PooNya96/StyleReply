@@ -23,7 +23,8 @@ Package: `com.zyvo.stylereply`, repo: https://github.com/PooNya96/StyleReply
 - v1.2: поле «Custom Gemini Base URL»; пусто = Google, заполнено = `<root>/v1beta/models/<model>:generateContent?key=<key>`, например `https://gemini-proxy.poonya969.workers.dev`.
 - v1.3: `GeminiClient.sanitizeBaseUrl` (убирает пробелы/кавычки, добавляет `https://` без схемы, убирает конечный `/`) и `resolveBaseUrl` (валидация через OkHttp `toHttpUrlOrNull`, понятная ошибка). Нормализация применяется и при сохранении, и при чтении DataStore — старые значения без схемы чинятся автоматически. Причина бага v1.2: OkHttp «Invalid URL host» из-за `:` в `:generateContent` при строке без схемы.
 
-- v1.4: DeepSeek как альтернативная модель (переключатель «Модель: Gemini / DeepSeek», поле «DeepSeek API Key», по умолчанию Gemini). DeepSeek: `POST https://api.deepseek.com/chat/completions` без прокси, `Authorization: Bearer <key>`, модели `deepseek-chat` → `deepseek-v4-flash`, `response_format: {"type":"json_object"}`, парсер общий с Gemini; пустой ключ → «Введите DeepSeek API Key в настройках».
+- v1.4: DeepSeek как альтернативная модель (переключатель «Модель: Gemini / DeepSeek», поле «DeepSeek API Key», по умолчанию Gemini). DeepSeek: `POST https://api.deepseek.com/chat/completions` без прокси, `Authorization: Bearer <key>`, `response_format: {"type":"json_object"}`, парсер общий с Gemini; пустой ключ → «Введите DeepSeek API Key в настройках».
+- v1.5: по официальным документам (api-docs.deepseek.com, дек. 2026) `deepseek-chat` выведен; актуальные модели `deepseek-flash` (V4.1-Flash) и `deepseek-v4-pro`, `deepseek-chat` оставлен последним резервом. Добавлено `thinking: {"type":"disabled"}`, `max_tokens: 2000` и Logcat-логирование (тег `StyleReply`): URL (ключ маскируется), модель, HTTP-код, тело ответа при ошибке и stacktrace исключений.
 
 ## Current state
-- Актуальный релиз: v1.4 https://github.com/PooNya96/StyleReply/releases/download/v1.4/StyleReply-v1.4.apk (CI run 52598814537 success).
+- Актуальный релиз: v1.5 https://github.com/PooNya96/StyleReply/releases/download/v1.5/StyleReply-v1.5.apk (CI run 52603685994 success).
