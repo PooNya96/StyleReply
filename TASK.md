@@ -12,10 +12,11 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 8. [x] Настройка «Custom Gemini Base URL» в SettingsDialog + передача в GeminiClient, v1.2
 9. [x] Пересобрать APK v1.2 в CI (run 52594427584 success) и выдать ссылку
 10. [x] v1.3: нормализация Custom Gemini Base URL (пробелы, авто-https://, валидация OkHttp), CI run 52597513796 success
+11. [x] v1.4: поддержка DeepSeek API (переключатель модели, поле ключа, Chat Completions без прокси), CI run 52598814537 success
 
 ## Done
 - Репозиторий: https://github.com/PooNya96/StyleReply
-- Релиз v1.3 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.3/StyleReply-v1.3.apk
+- Релиз v1.4 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.4/StyleReply-v1.4.apk
 - Релиз v1.2: https://github.com/PooNya96/StyleReply/releases/download/v1.2/StyleReply-v1.2.apk
 - Релиз v1.1: https://github.com/PooNya96/StyleReply/releases/download/v1.1/StyleReply-v1.1.apk
 - v1.0: https://github.com/PooNya96/StyleReply/releases/download/v1.0/StyleReply-v1.0.apk
@@ -30,4 +31,4 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 - GitHub токен от пользователя пока placeholder `ghp_ваш_токен` — нужен реальный для пуша
 
 ## NOW
-v1.3 собран, CI зелёный, APK загружен в релиз v1.3. Ждём проверки пользователя с прокси `https://gemini-proxy.poonya969.workers.dev`.
+v1.4 собран, CI зелёный, APK загружен в релиз v1.4. Ждём проверки Gemini через прокси и DeepSeek с ключом пользователя.

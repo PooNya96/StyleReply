@@ -6,9 +6,9 @@ Package: `com.zyvo.stylereply`, repo: https://github.com/PooNya96/StyleReply
 
 ## Architecture
 - `app/src/main/java/com/zyvo/stylereply/MainActivity.kt` — навигация, тема, Snackbar.
-- `data/SettingsStore.kt` — DataStore `stylereply_settings`: `api_key`, `model`, `design`, `custom_base_url`.
-- `data/GeminiClient.kt` — REST `generateContent`; `DEFAULT_BASE_URL = https://generativelanguage.googleapis.com`; blocking OkHttp выполняется в `withContext(Dispatchers.IO)`.
-- `data/MainViewModel.kt` — импорт, OCR, Room, генерация; передаёт `customBaseUrl` в `GeminiClient.generate`.
+- `data/SettingsStore.kt` — DataStore `stylereply_settings`: `api_key`, `model`, `design`, `custom_base_url`, `provider` (`gemini`/`deepseek`), `deepseek_api_key`.
+- `data/GeminiClient.kt` — REST `generateContent` (Gemini) и `generateDeepSeek` (OpenAI-compatible Chat Completions); `DEFAULT_BASE_URL`, `DEEPSEEK_CHAT_URL`; общие `buildSystemPrompt`/`buildUserPrompt`/`parseResponse`/`parseApiError`; blocking OkHttp в `withContext(Dispatchers.IO)`.
+- `data/MainViewModel.kt` — импорт, OCR, Room, генерация; выбирает провайдера по `settings.provider`, передаёт `customBaseUrl` для Gemini.
 - `data/TelegramParser.kt`, `data/OcrParser.kt`, `data/StyleAnalyzer.kt`, `data/db/Entities.kt`.
 - `ui/Screens.kt`, `ui/Theme.kt` — экраны и палитры; выбран дизайн `2 · Midnight Velvet`.
 - `.github/workflows/build.yml` — GitHub Actions: `gradle assembleDebug --no-daemon --stacktrace`, release step `continue-on-error`.
@@ -23,5 +23,7 @@ Package: `com.zyvo.stylereply`, repo: https://github.com/PooNya96/StyleReply
 - v1.2: поле «Custom Gemini Base URL»; пусто = Google, заполнено = `<root>/v1beta/models/<model>:generateContent?key=<key>`, например `https://gemini-proxy.poonya969.workers.dev`.
 - v1.3: `GeminiClient.sanitizeBaseUrl` (убирает пробелы/кавычки, добавляет `https://` без схемы, убирает конечный `/`) и `resolveBaseUrl` (валидация через OkHttp `toHttpUrlOrNull`, понятная ошибка). Нормализация применяется и при сохранении, и при чтении DataStore — старые значения без схемы чинятся автоматически. Причина бага v1.2: OkHttp «Invalid URL host» из-за `:` в `:generateContent` при строке без схемы.
 
+- v1.4: DeepSeek как альтернативная модель (переключатель «Модель: Gemini / DeepSeek», поле «DeepSeek API Key», по умолчанию Gemini). DeepSeek: `POST https://api.deepseek.com/chat/completions` без прокси, `Authorization: Bearer <key>`, модели `deepseek-chat` → `deepseek-v4-flash`, `response_format: {"type":"json_object"}`, парсер общий с Gemini; пустой ключ → «Введите DeepSeek API Key в настройках».
+
 ## Current state
-- Актуальный релиз: v1.3 https://github.com/PooNya96/StyleReply/releases/download/v1.3/StyleReply-v1.3.apk (CI run 52597513796 success).
+- Актуальный релиз: v1.4 https://github.com/PooNya96/StyleReply/releases/download/v1.4/StyleReply-v1.4.apk (CI run 52598814537 success).
