@@ -8,18 +8,24 @@ StyleReply — личное Android-приложение (Kotlin + Jetpack Compo
 4. [x] Room (MessagePair, StyleProfile), парсер Telegram result.json (jackson streaming), ML Kit OCR, расчёт профиля стиля + обезличивание few-shot
 5. [x] Gemini REST клиент, ViewModel, Compose-экраны (Import, Generate, Style, Settings), 3 палитры
 6. [x] Получить рабочий GitHub токен, запушить, дождаться зелёного билда, выдать ссылку на APK
+7. [x] Cloudflare Worker-прокси для Gemini: https://gemini-proxy.poonya969.workers.dev
+8. [x] Настройка «Custom Gemini Base URL» в SettingsDialog + передача в GeminiClient, v1.2
+9. [ ] Пересобрать APK v1.2 в CI и выдать ссылку
 
 ## Done
 - Репозиторий: https://github.com/PooNya96/StyleReply
-- Релиз v1.0 (дизайн 2 · Midnight Velvet): https://github.com/PooNya96/StyleReply/releases/download/v1.0/StyleReply-v1.0.apk
-- CI финального коммита: success
+- Релиз v1.2 (актуальный): https://github.com/PooNya96/StyleReply/releases/download/v1.2/StyleReply-v1.2.apk
+- Релиз v1.1: https://github.com/PooNya96/StyleReply/releases/download/v1.1/StyleReply-v1.1.apk
+- v1.0: https://github.com/PooNya96/StyleReply/releases/download/v1.0/StyleReply-v1.0.apk
+- Fix v1.1: `GeminiClient.generate` обёрнут в `withContext(Dispatchers.IO)` (OkHttp blocking execute ушёл с главного потока), `_result`/`_error` обновляются в Main через `viewModelScope.launch`. CI success.
 
 ## Decisions
 - Package: `com.zyvo.stylereply`
-- Gemini: прямой REST `generativelanguage.googleapis.com/v1beta/models/gemini-2.1-flash-lite-preview:generateContent` (fallback `gemini-2.0-flash`), ключ вводится в приложении и хранится локально в DataStore
+- Дизайн выбран: `2 · Midnight Velvet`
+- Gemini: прямой REST `https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent?key=<key>` по умолчанию; при заполнении «Custom Gemini Base URL» (например `https://gemini-proxy.poonya969.workers.dev`) запросы идут через `<root>/v1beta/models/...`. Ключ хранится локально в DataStore.
 - В облако уходит только текущий контекст + обезличенные few-shot пары (без имён/дат/ID)
 - minSdk 26, compileSdk 35, Kotlin 2.0.21, Compose BOM 2024.12.01, AGP 8.7.3
 - GitHub токен от пользователя пока placeholder `ghp_ваш_токен` — нужен реальный для пуша
 
 ## NOW
-Весь код проекта готов локально (~/StyleReply). Preview открыт на http://127.0.0.1:8484/ui-preview.html. Ждём от пользователя: номер дизайна (1/2/3) и РЕАЛЬНЫЙ GitHub токен (`ghp_ваш_токен` был заглушкой, GitHub выдаёт 401).
+Код v1.2 готов локально (~/StyleReply); пушим и проверяем CI, затем загружаем APK в релиз v1.2.

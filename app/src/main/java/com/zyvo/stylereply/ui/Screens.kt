@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zyvo.stylereply.data.GeminiClient
 import com.zyvo.stylereply.data.MainViewModel
 import com.zyvo.stylereply.data.ReplyMode
 import com.zyvo.stylereply.data.StyleAnalyzer
@@ -509,6 +510,7 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     var key by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var model by remember(settings.model) { mutableStateOf(settings.model) }
+    var baseUrl by remember(settings.customBaseUrl) { mutableStateOf(settings.customBaseUrl) }
     var showKey by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -516,7 +518,7 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
         title = { Text("Настройки Gemini", fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                Text("API key хранится локально и отправляется напрямую в Google.",
+                Text("API key и настройки хранятся локально. По умолчанию запросы идут напрямую в Google; при заполнении Base URL — через указанный прокси.",
                     color = c.text2, fontSize = 12.sp, lineHeight = 17.sp)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
@@ -539,15 +541,25 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = baseUrl, onValueChange = { baseUrl = it },
+                    label = { Text("Custom Gemini Base URL", fontSize = 12.sp) },
+                    placeholder = { Text(GeminiClient.DEFAULT_BASE_URL, fontSize = 11.sp) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                )
                 Spacer(Modifier.height(6.dp))
-                Text("Рекомендуется: gemini-2.5-flash или gemini-2.0-flash",
-                    color = c.text2, fontSize = 11.sp)
+                Text("Пусто = ${GeminiClient.DEFAULT_BASE_URL}\nПрокси: https://gemini-proxy.poonya969.workers.dev",
+                    color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 vm.setApiKey(key)
                 vm.setModel(model.ifBlank { "gemini-2.5-flash" })
+                vm.setCustomBaseUrl(baseUrl)
                 onDismiss()
             }) { Text("Сохранить") }
         },

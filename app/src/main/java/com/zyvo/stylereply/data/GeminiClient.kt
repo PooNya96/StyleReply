@@ -25,7 +25,7 @@ data class GenerationResult(
 )
 
 object GeminiClient {
-    private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
+    const val DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com"
     private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite")
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -37,9 +37,11 @@ object GeminiClient {
         model: String,
         mode: ReplyMode,
         context: String,
-        profile: StyleProfile?
+        profile: StyleProfile?,
+        baseUrl: String = DEFAULT_BASE_URL
     ): GenerationResult = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "Вставьте Gemini API key в настройках" }
+        val root = baseUrl.trim().trimEnd('/').ifBlank { DEFAULT_BASE_URL }
         val systemPrompt = buildSystemPrompt(mode, profile)
         val userPrompt = "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
 
@@ -62,7 +64,7 @@ object GeminiClient {
                 )
             }.toString()
 
-            val url = "$BASE$m:generateContent?key=$apiKey"
+            val url = "$root/v1beta/models/$m:generateContent?key=$apiKey"
             val request = Request.Builder()
                 .url(url)
                 .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))

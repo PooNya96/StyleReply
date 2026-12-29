@@ -151,7 +151,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _isGenerating.value = true
         _error.value = null
         try {
-            _result.value = GeminiClient.generate(key, settings.value.model, mode, context, profile.value)
+            val s = settings.value
+            _result.value = GeminiClient.generate(
+                apiKey = key,
+                model = s.model,
+                mode = mode,
+                context = context,
+                profile = profile.value,
+                baseUrl = s.customBaseUrl
+            )
         } catch (e: Exception) {
             _error.value = e.localizedMessage ?: "Ошибка генерации"
         } finally {
@@ -162,6 +170,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setApiKey(value: String) = viewModelScope.launch { settingsStore.setApiKey(value) }
     fun setModel(value: String) = viewModelScope.launch { settingsStore.setModel(value) }
     fun setDesign(value: String) = viewModelScope.launch { settingsStore.setDesign(value) }
+    fun setCustomBaseUrl(value: String) = viewModelScope.launch { settingsStore.setCustomBaseUrl(value) }
 
     private fun <T> kotlinx.coroutines.flow.Flow<T>.stateInViewModel(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
