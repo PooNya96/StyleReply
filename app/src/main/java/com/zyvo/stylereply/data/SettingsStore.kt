@@ -29,12 +29,14 @@ class SettingsStore(private val context: Context) {
             apiKey = prefs[Keys.API_KEY] ?: "",
             model = prefs[Keys.MODEL] ?: "gemini-2.5-flash",
             design = prefs[Keys.DESIGN] ?: "2",
-            customBaseUrl = prefs[Keys.CUSTOM_BASE_URL] ?: ""
+            customBaseUrl = GeminiClient.sanitizeBaseUrl(prefs[Keys.CUSTOM_BASE_URL] ?: "")
         )
     }
 
     suspend fun setApiKey(value: String) = context.dataStore.edit { it[Keys.API_KEY] = value.trim() }
     suspend fun setModel(value: String) = context.dataStore.edit { it[Keys.MODEL] = value.trim() }
     suspend fun setDesign(value: String) = context.dataStore.edit { it[Keys.DESIGN] = value }
-    suspend fun setCustomBaseUrl(value: String) = context.dataStore.edit { it[Keys.CUSTOM_BASE_URL] = value.trim() }
+    suspend fun setCustomBaseUrl(value: String) = context.dataStore.edit {
+        it[Keys.CUSTOM_BASE_URL] = GeminiClient.sanitizeBaseUrl(value)
+    }
 }

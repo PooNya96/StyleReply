@@ -3,6 +3,7 @@ package com.zyvo.stylereply.data
 import com.zyvo.stylereply.data.db.StyleProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,6 +33,23 @@ object GeminiClient {
         .readTimeout(45, TimeUnit.SECONDS)
         .build()
 
+    /** Убирает пробелы/кавычки, добавляет https:// если схема не указана, убирает конечный /. */
+    fun sanitizeBaseUrl(raw: String): String {
+        var s = raw.trim().filterNot { it.isWhitespace() }.trim('"', '\'')
+        if (s.isBlank()) return ""
+        if (!s.contains("://")) s = "https://$s"
+        return s.trimEnd('/')
+    }
+
+    /** Валидирует и нормализует базовый URL; пусто = официальный адрес Google. */
+    fun resolveBaseUrl(raw: String): String {
+        val s = sanitizeBaseUrl(raw)
+        if (s.isBlank()) return DEFAULT_BASE_URL
+        val parsed = s.toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("Некорректный Custom Gemini Base URL: «$raw». Нужен адрес вида https://host")
+        return parsed.toString().trimEnd('/')
+    }
+
     suspend fun generate(
         apiKey: String,
         model: String,
@@ -41,7 +59,7 @@ object GeminiClient {
         baseUrl: String = DEFAULT_BASE_URL
     ): GenerationResult = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "Вставьте Gemini API key в настройках" }
-        val root = baseUrl.trim().trimEnd('/').ifBlank { DEFAULT_BASE_URL }
+        val root = resolveBaseUrl(baseUrl)
         val systemPrompt = buildSystemPrompt(mode, profile)
         val userPrompt = "Последние сообщения от неё (текущий контекст):\n${context.trim()}\n\nВерни строго JSON."
 

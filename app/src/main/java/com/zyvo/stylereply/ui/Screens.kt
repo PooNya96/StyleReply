@@ -551,7 +551,7 @@ fun SettingsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("Пусто = ${GeminiClient.DEFAULT_BASE_URL}\nПрокси: https://gemini-proxy.poonya969.workers.dev",
+                Text("Пусто = ${GeminiClient.DEFAULT_BASE_URL}. Без https:// добавим автоматически.\nПрокси: https://gemini-proxy.poonya969.workers.dev",
                     color = c.text2, fontSize = 11.sp, lineHeight = 15.sp)
             }
         },
